@@ -49,3 +49,9 @@
 /* Semantic product links retain the original card dimensions and typography. */
 .tiho-site .product-title h3{margin:0;min-width:0;flex:1;font:inherit}
 .tiho-site .product-title a{display:block;text-decoration:none}
+
+/* Распроданные позиции: в конце каталога, фото приглушено и в ч/б, плашка «Распродано». При наведении фото чуть оживает — свечу можно рассмотреть */
+.tiho-site .product-card.is-sold-out .product-image img{filter:grayscale(.9) contrast(.92) brightness(1.04);opacity:.55;transition:transform 1.2s var(--ease),filter .6s,opacity .6s}
+.tiho-site .product-card.is-sold-out:hover .product-image img{filter:grayscale(.45);opacity:.8}
+.tiho-site .product-card.is-sold-out .product-category,.tiho-site .product-card.is-sold-out h3,.tiho-site .product-card.is-sold-out .product-title,.tiho-site .product-card.is-sold-out strong{opacity:.55}
+.tiho-site .sold-out-badge{position:absolute;z-index:3;top:14px;right:14px;padding:7px 12px 6px;border:1px solid rgba(23,24,20,.35);background:rgba(247,245,239,.92);color:#171814;font-size:11px;letter-spacing:.18em;text-transform:uppercase;pointer-events:none;backdrop-filter:blur(4px)}

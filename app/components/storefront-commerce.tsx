@@ -359,8 +359,15 @@ export function Catalog({ number = "01" }: { number?: string }) {
       ? availableVariants(product).filter(v => v.colorId === color.id).map(v => v.scent)
       : shop.scents.filter(scent => !product.scentId || scent.id === product.scentId);
     const scent = shop.activeScent === null ? candidates[0] : candidates.find(s => s.id === shop.activeScent);
-    return scent ? [{ product, color, scent, photo: photograph(product, color, scent) }] : [];
-  }));
+    if (!scent) return [];
+    // Остаток — так же, как в CatalogPurchase: с выбранным ароматом — по варианту, иначе по всем ароматам цвета
+    const ready = shop.activeScent !== null || !!product.scentId;
+    const stock = ready ? stockFor(product, scent, color)
+      : product.hasVariants ? availableVariants(product).filter(v => v.colorId === color.id).reduce((sum, v) => sum + v.stock, 0) : product.stock;
+    return [{ product, color, scent, photo: photograph(product, color, scent), soldOut: stock <= 0 }];
+  }))
+    // Распроданное — в конец каталога; внутри групп порядок прежний (sort устойчивая)
+    .sort((a, b) => Number(a.soldOut) - Number(b.soldOut));
   const catalog = cards.map(({ product, color }) => ({ productId: product.id, scentId: product.scentId ?? shop.activeScent ?? undefined, colorId: color.id }));
   return <section className="collection pad" id="collection" aria-labelledby="collection-title">
     <div className="section-heading"><div><p className="eyebrow">{number} / КОЛЛЕКЦИЯ</p><h2 id="collection-title">У тишины<br />ваша форма</h2></div><p className="section-description">Любимый цвет. Любимый аромат.<br />Сочетание выбираете вы.</p></div>
@@ -381,11 +388,12 @@ export function Catalog({ number = "01" }: { number?: string }) {
     {shop.loading && <p className="catalog-message" role="status">Готовим вашу коллекцию…</p>}
     {shop.catalogError && <div className="catalog-message" role="alert">{shop.catalogError}<button className="text-link" onClick={() => void shop.loadCatalog()}>Попробовать ещё раз <ArrowIcon /></button></div>}
     {!shop.loading && !shop.catalogError && !cards.length && <div className="catalog-message" role="status"><p>В этом сочетании свечей пока нет.</p><button className="text-link" onClick={reset}>Показать всю коллекцию <ArrowIcon /></button></div>}
-    <div className="product-grid" id="product-grid">{cards.map(({ product, color, scent, photo }, index) => {
+    <div className="product-grid" id="product-grid">{cards.map(({ product, color, scent, photo, soldOut }, index) => {
       const readyToAdd = shop.activeScent !== null || !!product.scentId;
       const photos = [...new Set([photo.src, ...productImages(product)].filter((src): src is string => !!src))];
       const openProduct = () => shop.openProduct(product.id, product.scentId ?? shop.activeScent ?? undefined, color.id, catalog);
-      return <article className="product-card" key={`${product.id}:${color.id}`} data-product-id={product.id} data-color-id={color.id} data-scent-id={shop.activeScent ?? undefined}>
+      return <article className={`product-card${soldOut ? " is-sold-out" : ""}`} key={`${product.id}:${color.id}`} data-product-id={product.id} data-color-id={color.id} data-scent-id={shop.activeScent ?? undefined}>
+        {soldOut && <span className="sold-out-badge">Распродано</span>}
         {photos.length ? <CatalogPhotoGallery key={JSON.stringify(photos)} photos={photos} label={`${product.name}, ${color.name}`} onOpen={openProduct} inspection={inspection}><span className="image-no">{String(index + 1).padStart(2, "0")} / ТИХО</span></CatalogPhotoGallery> : <button type="button" className="product-image" aria-label={`Подробнее о свече ${product.name}, ${color.name}`} onClick={openProduct} {...inspection}><CandleVisual {...visualData(product, color)} label={`${product.name} · ${color.name}`} /><span className="image-no">{String(index + 1).padStart(2, "0")} / ТИХО</span><span className="image-detail">Выбрать свечу <span aria-hidden="true"><ArrowIcon /></span></span><span className="photo-preview-label">Силуэт формы</span></button>}
         <div className="product-category">{color.name}{product.accentColor ? ` / ${product.accentColor.name}` : ""}{shop.activeScent !== null || product.scentId ? ` · ${scent.name}` : " · АРОМАТ НА ВАШ ВЫБОР"}{product.volumeMl != null && <> · <span className="product-volume">{product.volumeMl} мл</span></>}</div><div className="product-title"><h3><a href={productPath(product)} onClick={event => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); openProduct(); }}>{product.name}</a></h3><span>{money(product.price)}</span></div><p className="product-description">{shop.activeScent !== null ? scent.notes.join(" · ") : product.notes || candleShapes[productShape(product)]}</p>
         <CatalogPurchase product={product} scent={scent} color={color} ready={readyToAdd} onChoose={() => shop.openProduct(product.id, undefined, color.id, catalog)} />
