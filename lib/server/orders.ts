@@ -3,6 +3,7 @@ import type { OrderItem } from "../catalog";
 import { productShape, type CandleShape } from "../catalog";
 import { recipeFormName, atelierColors, atelierColorHex, atelierTopNotes, atelierHeartNotes, atelierBaseNotes } from "../atelier";
 import { ensureSchema, getPool, mapOrder, mapScent } from "./db";
+import { prepareSales } from "./sales";
 import { InputError, parseOrder } from "./validation";
 import type { ConsentRecord } from "../legal";
 
@@ -78,7 +79,7 @@ export async function createOrder(body: Record<string, unknown>, privacyConsent?
 }
 
 export async function deleteOrder(id: number) {
-  await ensureSchema();
+  await prepareSales();
   const db = await getPool().connect();
   try {
     await db.query("BEGIN");
@@ -104,6 +105,8 @@ export async function deleteOrder(id: number) {
         await db.query("UPDATE products SET stock=stock+$1,updated_at=NOW() WHERE id=$2", [item.quantity, targetId]);
       }
     }
+    // Удалённый заказ не остаётся в выручке
+    await db.query("UPDATE sales SET archived=TRUE,version=version+1,updated_at=NOW() WHERE order_id=$1 AND NOT archived", [id]);
     await db.query("DELETE FROM orders WHERE id=$1", [id]);
     await db.query("COMMIT");
   } catch (error) { await db.query("ROLLBACK"); throw error; }

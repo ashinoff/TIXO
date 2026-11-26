@@ -55,7 +55,7 @@ test('registry filters use the same predicate for UI and Excel exports', () => {
 test('XLSX opens, keeps amounts numeric, unknowns blank, headers frozen and buyer text non-executable', async () => {
   const buffer = await tradeWorkbook(fixture(), period, 'all');
   const book = new ExcelJS.Workbook(); await book.xlsx.load(buffer);
-  assert.deepEqual(book.worksheets.map(s => s.name), ['Сводка', 'Остатки', 'Калькуляции', 'Состав калькуляций', 'Материалы', 'История себестоимости', 'Заказы', 'Позиции заказов', 'Выполнено по формам', 'Расходы']);
+  assert.deepEqual(book.worksheets.map(s => s.name), ['Сводка', 'Остатки', 'Калькуляции', 'Состав калькуляций', 'Материалы', 'История себестоимости', 'Заказы', 'Позиции заказов', 'Выполнено по формам', 'Расходы', 'Продажи']);
   const stock = book.getWorksheet('Остатки'); assert.equal(stock.getCell('H2').value, 2); assert.equal(stock.getCell('K2').value, 65); assert.equal(stock.getCell('K3').value, null);
   assert.equal(stock.views[0].ySplit, 1); assert.ok(stock.autoFilter); assert.match(stock.getCell('K2').numFmt, /₽/);
   const orders = book.getWorksheet('Заказы'); assert.equal(orders.getCell('E2').value, '=1+1'); assert.equal(orders.getCell('F2').value, '+79899998988'); assert.equal(orders.getCell('J2').type, ExcelJS.ValueType.String); assert.equal(orders.getCell('L2').type, ExcelJS.ValueType.Number);
@@ -63,4 +63,24 @@ test('XLSX opens, keeps amounts numeric, unknowns blank, headers frozen and buye
   const filtered = new ExcelJS.Workbook(); await filtered.xlsx.load(await tradeWorkbook(fixture(), period, 'inventory', { query: 'Свеча 2', stock: 'uncosted' }));
   assert.equal(filtered.getWorksheet('Остатки').rowCount, 2); assert.equal(filtered.getWorksheet('Остатки').getCell('A2').value, 2);
   assert.equal(filtered.getWorksheet('Заказы'), undefined);
+});
+
+test('sales journal: revenue, known cost only, channels, average check and cash result', () => {
+  const sale = (id, o) => ({ id, date: '2026-11-12', channel: 'instagram', orderId: null, orderNumber: null, productId: null, name: `Продажа ${id}`, quantity: 1, price: 100, unitCost: null, customer: '', note: '', version: 1, ...o });
+  const source = { ...fixture(), sales: [
+    sale(1, { channel: 'site', orderId: 2, orderNumber: 'T-2', productId: 1, quantity: 2, price: 80 }),
+    sale(2, { productId: 2, price: 200 }),
+    sale(3, { channel: 'telegram', price: 150, unitCost: 30 }),
+    sale(4, { date: '2026-10-20', price: 999 }),
+  ] };
+  const report = buildTradeReport(source, period), s = report.summary;
+  assert.equal(report.sales.length, 3, 'Out-of-period sale is excluded');
+  assert.equal(s.salesRevenue, 510); assert.equal(s.salesUnits, 4); assert.equal(s.salesChecks, 3); assert.equal(s.averageCheck, 170);
+  assert.equal(s.salesCost, 160, 'Recipe cost 65 × 2 + manual 30'); assert.equal(s.salesProfit, 150);
+  assert.equal(s.uncostedSalesRevenue, 200); assert.equal(s.uncostedSalesCount, 1);
+  assert.equal(report.sales.find(x => x.id === 2).profit, null, 'Unknown cost is never zero');
+  assert.equal(report.sales.find(x => x.id === 3).costSource, 'manual'); assert.equal(report.sales.find(x => x.id === 1).costSource, 'recipe');
+  assert.equal(s.cashResult, -490, 'Revenue 510 minus expenses 1000');
+  assert.deepEqual(report.salesByChannel.map(c => [c.name, c.revenue]), [['Instagram', 200], ['Сайт', 160], ['Telegram', 150]]);
+  assert.equal(buildTradeReport(fixture(), period).summary.salesRevenue, 0, 'Sources without a journal still work');
 });

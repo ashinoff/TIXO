@@ -13,7 +13,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const temp = mkdtempSync(path.join(tmpdir(), 'tixo-domain-'));
 writeFileSync(path.join(temp, 'package.json'), '{"type":"commonjs"}');
 symlinkSync(path.join(root, 'node_modules'), path.join(temp, 'node_modules'), 'dir');
-for (const file of ['order-messaging', 'aroma-portraits', 'atelier', 'catalog', 'server/db', 'server/validation', 'server/products', 'server/forms', 'server/scents', 'server/orders', 'server/uploads']) {
+for (const file of ['order-messaging', 'aroma-portraits', 'atelier', 'catalog', 'server/db', 'server/validation', 'server/products', 'server/forms', 'server/scents', 'server/orders', 'server/sales', 'trade-report', 'server/uploads']) {
   const target = path.join(temp, 'lib', `${file}.js`);
   mkdirSync(path.dirname(target), { recursive: true });
   const output = ts.transpileModule(readFileSync(path.join(root, 'lib', `${file}.ts`), 'utf8'), {

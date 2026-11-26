@@ -1497,7 +1497,7 @@ test('trade dashboard distinguishes unknown costs, filters the register and save
   try{
     await act(async()=>root.render(React.createElement(CostingWorkspace)));
     assert.match(document.querySelector('.trade-warning').textContent,/Не рассчитано: 1 позиций · 1 шт/);
-    assert.match(document.querySelector('.trade-metrics').textContent,/Доступно свечей3 шт/);
+    assert.match(document.querySelector('.trade-metrics:not(.trade-sales-metrics)').textContent,/Доступно свечей3 шт/);assert.match(document.querySelector('.trade-sales-metrics').textContent,/Выручка0,00/);
     await click(button('Реестр остатков'));assert.equal(document.querySelectorAll('tbody tr').length,2);
     await setValue(document.querySelector('[aria-label="Поиск в реестре остатков"]'),'Змея');assert.equal(document.querySelectorAll('tbody tr').length,1);
     assert.match(document.querySelector('tbody').textContent,/Нет калькуляции/);

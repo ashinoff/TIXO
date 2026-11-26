@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
-import { buildTradeReport, costStatusNames, inPeriod, moscowDate, orderStatusNames, recipeCost, roundMoney, filterInventory, type ReportPeriod, type TradeSource } from "../trade-report";
-export const exportKinds = ["all", "inventory", "costing", "orders", "expenses"] as const;
+import { buildTradeReport, costStatusNames, inPeriod, moscowDate, orderStatusNames, recipeCost, roundMoney, filterInventory, saleChannelNames, type ReportPeriod, type TradeSource } from "../trade-report";
+export const exportKinds = ["all", "inventory", "costing", "orders", "expenses", "sales"] as const;
 export type ExportKind = typeof exportKinds[number];
 type Value = string | number | Date | null;
 type Column = { title: string; width?: number; format?: string };
@@ -39,6 +39,10 @@ export async function tradeWorkbook(source: TradeSource, period: ReportPeriod, k
     ["Выручка остатка без расчёта, ₽", s.uncostedRevenue, "Исключена из расчёта ожидаемой валовой прибыли."],
     ["Стоимость выполненных заказов, ₽", s.completedValue, `Заказов: ${s.completedCount}. Фактическая оплата в системе не фиксируется.`],
     ["Стоимость заказов в работе, ₽", s.activeValue, `Заказов: ${s.activeCount}. Цены — из сохранённого заказа, не из сегодняшнего каталога.`],
+    ["Выручка от продаж, ₽", s.salesRevenue, `Журнал продаж за период: ${s.salesUnits} шт., ${s.salesChecks} продаж (сайт и мессенджеры).`],
+    ["Себестоимость проданного, ₽", s.salesCost, s.uncostedSalesCount ? `Без расчёта ${s.uncostedSalesCount} строк на ${s.uncostedSalesRevenue} ₽ — не включены.` : "Ручная себестоимость или текущая калькуляция."],
+    ["Валовая прибыль от продаж, ₽", s.salesProfit, "Выручка рассчитанных продаж минус их себестоимость."],
+    ["Выручка минус расходы, ₽", s.cashResult, "Выручка от продаж за период минус журнал расходов за период."],
     ["Расходы по журналу, ₽", s.expenseTotal, "Фактически внесённые расходы за выбранный период. Не вычитаются повторно из себестоимости."],
     ["Исторические заказы по запросу", s.quoteOrders, "Несогласованная стоимость не включена в денежные итоги."],
     ["Поиск в реестре", options.query, options.stock ? `Фильтр остатков: ${options.stock}` : "Без фильтра наличия"],
@@ -64,5 +68,7 @@ export async function tradeWorkbook(source: TradeSource, period: ReportPeriod, k
     sheet(book, "Выполнено по формам", [{ title: "Форма / товар", width: 45 }, qty("Количество, шт."), rub("Стоимость в заказах")], report.salesByForm.map(r => [r.name, r.units, r.revenue]));
   }
   if (kind === "all" || kind === "expenses") sheet(book, "Расходы", [qty("ID"), { title: "Дата", width: 16, format: "dd.mm.yyyy" }, { title: "Категория" }, { title: "Описание", width: 65 }, rub("Сумма")], report.expenses.map(e => [e.id, new Date(e.date + "T00:00:00Z"), e.category, e.description, e.amount]));
+  if (kind === "all" || kind === "sales") sheet(book, "Продажи", [qty("ID"), { title: "Дата", width: 16, format: "dd.mm.yyyy" }, { title: "Канал", width: 16 }, { title: "Заказ", width: 20 }, { title: "Что продано", width: 50 }, qty("Кол-во"), rub("Цена за шт."), rub("Выручка"), rub("Себестоимость"), rub("Прибыль"), { title: "Покупатель" }, { title: "Примечание", width: 45 }],
+    report.sales.map(x => [x.id, new Date(x.date + "T00:00:00Z"), saleChannelNames[x.channel], x.orderNumber ?? "", x.name, x.quantity, x.price, x.revenue, x.cost, x.profit, x.customer, x.note]));
   return book.xlsx.writeBuffer();
 }

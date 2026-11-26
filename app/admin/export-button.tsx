@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-type Kind = "all" | "inventory" | "costing" | "orders" | "expenses";
+type Kind = "all" | "inventory" | "costing" | "orders" | "expenses" | "sales";
 export function ExportButton({ kind, label = "Скачать Excel", params = {}, disabled = false }: { kind: Kind; label?: string; params?: Record<string, string>; disabled?: boolean }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const downloading = useRef(false);
