@@ -21,7 +21,7 @@ export function CatalogPhotoGallery({ photos, label, onOpen, inspection, childre
   }}>
     <button type="button" className={`product-image${photos[index]?.endsWith("hero.png") ? " black-image" : ""}`} aria-label={`Подробнее о свече ${label}`} onClick={onOpen} {...inspection}>
       <span className="catalog-photo-track" ref={track}>
-        <span key={keys.current} className="catalog-photo-slide"><img className="catalog-photo-current" src={sized[index]} alt={`${label}${multiple ? ` · фото ${index + 1}` : ""}`} loading="lazy" decoding="async" draggable={false} /></span>
+        <span key={keys.current} className="catalog-photo-slide"><img className="catalog-photo-current" src={sized[index]} alt={`Свеча ТИХО (TIXO) — ${label}${multiple ? ` · фото ${index + 1}` : ""}`} loading="lazy" decoding="async" draggable={false} /></span>
         {multiple && <span key={keys.previous} className="catalog-photo-slide catalog-photo-previous"><img src={sized[previous]} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} /></span>}
         {multiple && <span key={keys.next} className="catalog-photo-slide catalog-photo-next"><img src={sized[next]} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} /></span>}
       </span>

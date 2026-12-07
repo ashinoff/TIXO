@@ -23,7 +23,7 @@ test('SEO HTTP: server-rendered public catalogue, canonical URLs, schemas, sitem
   const color=Number((await pool.query("INSERT INTO colors(name,hex,active) VALUES('SEO Изумруд','#12664f',TRUE) RETURNING id")).rows[0].id);
   const scent=Number((await pool.query("INSERT INTO scents(name,description,notes,active) VALUES('SEO MOJITO','Тестовый аромат',ARRAY['мята'],TRUE) RETURNING id")).rows[0].id);
   const insert=async(published,archived=false,stock=2)=>Number((await pool.query(`INSERT INTO products(name,category,notes,price,stock,published,archived,form_id,color_id,scent_id,volume_ml,images,image)
-    VALUES('SEO Змея','','Описание </script><script id="seo-injected">bad</script>',2490,$1,$2,$3,$4,$5,$6,110,'["/assets/hero-real-candle.webp"]','/assets/hero-real-candle.webp') RETURNING id`,[stock,published,archived,form,color,scent])).rows[0].id);
+    VALUES('SEO Змея','','Описание </script><script id="seo-injected">bad</script>',2490,$1,$2,$3,$4,$5,$6,110,'["/assets/hero-real-candle.webp","/assets/workshop-real-candle.webp"]','/assets/hero-real-candle.webp') RETURNING id`,[stock,published,archived,form,color,scent])).rows[0].id);
   const id=await insert(true);const sold=await insert(true,false,0);const hidden=await insert(false);const archived=await insert(true,true);
   const before=(await pool.query('SELECT id,price,stock,published,archived FROM products ORDER BY id')).rows;
   const home=await call('/');assert.equal(home.status,200);const html=await home.text();const doc=new JSDOM(html).window.document;
@@ -32,12 +32,28 @@ test('SEO HTTP: server-rendered public catalogue, canonical URLs, schemas, sitem
   assert.equal(doc.querySelectorAll('h1').length,1);assert.equal(doc.querySelector('link[rel="canonical"]').href,'https://www.tixocandle.ru/');assert.doesNotMatch(doc.body.textContent,/Готовим вашу коллекцию/);
   assert.equal(doc.querySelector(`[data-product-id="${hidden}"]`),null);assert.equal(doc.querySelector(`[data-product-id="${archived}"]`),null);
   assert.ok(doc.querySelector('meta[property="og:image"]').content.startsWith('https://www.tixocandle.ru/'));
+  assert.match(doc.title,/Свечи ТИХО.*TIXO/);
+  const homeSchemas=[...doc.querySelectorAll('script[type="application/ld+json"]')].map(script=>JSON.parse(script.textContent));
+  const organization=homeSchemas.find(schema=>schema['@type']==='Organization');
+  const website=homeSchemas.find(schema=>schema['@type']==='WebSite');
+  assert.ok(organization);assert.deepEqual(organization.sameAs,['https://www.instagram.com/_ti.xo_/']);assert.equal(organization.logo,'https://www.tixocandle.ru/favicon.svg');
+  assert.equal(website.name,'TIXO');assert.ok(website.alternateName.includes('ТИХО'));
+  assert.ok(doc.querySelector('a[href="https://www.instagram.com/_ti.xo_/"]'));
+  const favicon=await call('/favicon.svg');assert.equal(favicon.status,200);assert.match(favicon.headers.get('content-type'),/image\/svg\+xml/);
+  const iconDoc=new JSDOM(await favicon.text(),{contentType:'image/svg+xml'}).window.document;
+  assert.equal(iconDoc.documentElement.getAttribute('viewBox'),'0 0 128 128');assert.equal(iconDoc.querySelectorAll('path').length,3);assert.equal(iconDoc.querySelector('rect').getAttribute('fill'),'#000000');
   const detail=await call(candlePath);assert.equal(detail.status,200);const detailDoc=new JSDOM(await detail.text()).window.document;
   assert.equal(detailDoc.querySelector('link[rel="canonical"]').href,`https://www.tixocandle.ru${candlePath}`);assert.equal(detailDoc.querySelectorAll('h1').length,1);assert.match(detailDoc.title,/SEO MOJITO/);assert.match(detailDoc.querySelector('.detail-specs').textContent,/110 мл/);assert.equal(detailDoc.querySelector('#seo-injected'),null);
   const schemaData=JSON.parse(detailDoc.querySelector('script[type="application/ld+json"]').textContent);assert.equal(schemaData['@type'],'Product');assert.equal(schemaData.offers.price,2490);assert.equal(schemaData.offers.priceCurrency,'RUB');assert.equal(schemaData.offers.availability,'https://schema.org/InStock');assert.match(schemaData.description,/<\/script>/);
+  assert.equal(schemaData.brand.alternateName,'TIXO');
+  assert.equal(schemaData.image.length,2);assert.match(detailDoc.querySelector('img.photo-current').alt,/ТИХО.*TIXO/);
   const soldPath=doc.querySelector(`[data-product-id="${sold}"] .product-title a`).getAttribute('href');
   const soldDoc=new JSDOM(await(await call(soldPath)).text()).window.document;assert.equal(JSON.parse(soldDoc.querySelector('script[type="application/ld+json"]').textContent).offers.availability,'https://schema.org/OutOfStock');
   const sitemap=await call('/sitemap.xml');assert.equal(sitemap.status,200);const xml=await sitemap.text();assert.ok(xml.includes(`https://www.tixocandle.ru${candlePath}`));assert.ok(xml.includes(soldPath));assert.ok(!xml.includes(`-${hidden}</loc>`));assert.ok(!xml.includes(`-${archived}</loc>`));assert.ok(!xml.includes('/admin'));assert.ok(!xml.includes('localhost'));
+  const sitemapDoc=new JSDOM(xml,{contentType:'text/xml'}).window.document;
+  const ns='http://www.google.com/schemas/sitemap-image/1.1';
+  const productEntry=[...sitemapDoc.getElementsByTagNameNS('http://www.sitemaps.org/schemas/sitemap/0.9','url')].find(node=>node.firstElementChild.textContent===`https://www.tixocandle.ru${candlePath}`);
+  assert.ok(productEntry);assert.deepEqual([...productEntry.getElementsByTagNameNS(ns,'loc')].map(node=>node.textContent),schemaData.image);
   const robots=await call('/robots.txt');assert.equal(robots.status,200);const rules=await robots.text();assert.match(rules,/Sitemap: https:\/\/www\.tixocandle\.ru\/sitemap.xml/);assert.doesNotMatch(rules,/Disallow: \/\s*$/m);assert.doesNotMatch(rules,/Disallow: \/admin/);
   for(const path of ['/privacy','/consent']){const page=new JSDOM(await(await call(path)).text()).window.document;assert.equal(page.querySelector('link[rel="canonical"]').href,`https://www.tixocandle.ru${path}`);assert.equal(page.querySelector('meta[property="og:url"]').content,`https://www.tixocandle.ru${path}`);}
   const admin=await call('/admin');assert.equal(admin.headers.get('x-robots-tag'),'noindex, nofollow');assert.match(await admin.text(),/name="robots" content="noindex, nofollow"/);assert.equal((await call('/api/admin/stats')).status,401);

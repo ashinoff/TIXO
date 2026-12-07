@@ -126,7 +126,7 @@ export function PhotoCarousel({ photos: originals, label, controlsRef }: { photo
   }}>
     <div className="detail-photo">
       <div className="detail-photo-track" ref={track}>
-        <img key={keys.current} className="photo-current" src={photos[index]} alt={`${label}${count > 1 ? ` · фото ${index + 1}` : ""}`} decoding="async" draggable={false} />
+        <img key={keys.current} className="photo-current" src={photos[index]} alt={`Свеча ТИХО (TIXO) — ${label}${count > 1 ? ` · фото ${index + 1}` : ""}`} decoding="async" draggable={false} />
         {count > 1 && <img key={keys.previous} className="photo-adjacent photo-previous" src={photos[previous]} alt="" aria-hidden="true" decoding="async" draggable={false} />}
         {count > 1 && <img key={keys.next} className="photo-adjacent photo-next" src={photos[next]} alt="" aria-hidden="true" decoding="async" draggable={false} />}
       </div>
