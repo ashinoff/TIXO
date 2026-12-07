@@ -3,8 +3,12 @@ import { availableVariants, productImages, type Product } from "./catalog";
 import { photoUrl } from "./photo-url";
 
 export const SITE_URL = "https://www.tixocandle.ru";
-export const SITE_TITLE = "ТИХО — ароматические свечи ручной работы";
-export const SITE_DESCRIPTION = "Ароматические свечи ТИХО: скульптурные формы из гипса, соевый воск и авторские ароматы. Выберите готовую свечу для своего вечера или в подарок.";
+export const SITE_NAME = "TIXO";
+export const SITE_ALTERNATE_NAMES = ["ТИХО", "TIXO Candles & Home", "TIXO Candle"];
+export const INSTAGRAM_URL = "https://www.instagram.com/_ti.xo_/";
+export const SITE_LOGO = `${SITE_URL}/favicon.svg`;
+export const SITE_TITLE = "Свечи ТИХО (TIXO) — ароматические свечи ручной работы";
+export const SITE_DESCRIPTION = "ТИХО (TIXO Candles & Home) — бренд ароматических свечей ручной работы. Соевый воск, авторские ароматы и скульптурные гипсовые формы. Каталог свечей для дома и в подарок.";
 export const SITE_IMAGE = `${SITE_URL}/assets/hero-real-candle.webp`;
 
 const letters: Record<string, string> = Object.fromEntries([
@@ -26,35 +30,50 @@ export function productTitle(product: Product): string {
   return [product.name, product.color?.name, product.scent?.name, product.volumeMl ? `${product.volumeMl} мл` : null].filter(Boolean).join(" · ");
 }
 export function productDescription(product: Product): string {
-  return [`Свеча ${productTitle(product)} ручной работы.`, product.notes.trim(), "Мастерская ТИХО."].filter(Boolean).join(" ");
+  return [`Свеча ${productTitle(product)} ручной работы.`, product.notes.trim(), "Мастерская ТИХО (TIXO)."].filter(Boolean).join(" ");
 }
-export function absoluteImage(image?: string | null): string {
-  if (!image) return SITE_IMAGE;
+function resolveImage(image?: string | null): string | null {
+  if (!image) return null;
   try {
     const url = new URL(photoUrl(image, 1600), SITE_URL);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : SITE_IMAGE;
-  } catch { return SITE_IMAGE; }
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch { return null; }
+}
+export function absoluteImage(image?: string | null): string {
+  return resolveImage(image) ?? SITE_IMAGE;
+}
+/** Only real, distinct catalogue images; never insert a generic fallback into product markup. */
+export function productImageUrls(product: Product): string[] {
+  return [...new Set(productImages(product).map(resolveImage).filter((url): url is string => url !== null))];
 }
 export function pageMetadata(path: string, title: string, description: string, image = SITE_IMAGE): Metadata {
   return {
     title, description, alternates: { canonical: `${SITE_URL}${path}` },
-    openGraph: { type: "website", locale: "ru_RU", siteName: "ТИХО", url: `${SITE_URL}${path}`, title, description, images: [{ url: image, alt: title }] },
+    openGraph: { type: "website", locale: "ru_RU", siteName: SITE_NAME, url: `${SITE_URL}${path}`, title, description, images: [{ url: image, alt: title }] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }
 export function productMetadata(product: Product): Metadata {
-  return pageMetadata(productPath(product), `${productTitle(product)} — свеча ТИХО`, productDescription(product).slice(0, 200), absoluteImage(productImages(product)[0]));
+  return pageMetadata(productPath(product), `${productTitle(product)} — свеча ТИХО (TIXO)`, productDescription(product).slice(0, 200), absoluteImage(productImages(product)[0]));
 }
 export const organizationSchema = {
-  "@context": "https://schema.org", "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: "ТИХО", alternateName: "TIXO", url: SITE_URL,
+  "@context": "https://schema.org", "@type": "Organization", "@id": `${SITE_URL}/#organization`,
+  name: "ТИХО", alternateName: [SITE_NAME, "TIXO Candles & Home", "TIXO Candle"], url: `${SITE_URL}/`,
+  logo: SITE_LOGO, sameAs: [INSTAGRAM_URL],
+};
+export const websiteSchema = {
+  "@context": "https://schema.org", "@type": "WebSite", "@id": `${SITE_URL}/#website`,
+  name: SITE_NAME, alternateName: SITE_ALTERNATE_NAMES, url: `${SITE_URL}/`,
+  publisher: { "@id": `${SITE_URL}/#organization` },
 };
 export function productSchema(product: Product) {
   const stock = product.hasVariants ? availableVariants(product).reduce((sum, variant) => sum + variant.stock, 0) : product.stock;
+  const images = productImageUrls(product);
   return {
     "@context": "https://schema.org", "@type": "Product", "@id": `${SITE_URL}${productPath(product)}#product`,
     name: productTitle(product), description: productDescription(product), url: `${SITE_URL}${productPath(product)}`,
-    sku: String(product.id), brand: { "@type": "Brand", name: "ТИХО" },
-    ...(productImages(product).length ? { image: productImages(product).map(absoluteImage) } : {}),
+    sku: String(product.id), brand: { "@type": "Brand", name: "ТИХО", alternateName: SITE_NAME },
+    ...(images.length ? { image: images } : {}),
     ...(product.color ? { color: product.color.name } : {}),
     offers: { "@type": "Offer", url: `${SITE_URL}${productPath(product)}`, priceCurrency: "RUB", price: product.price,
       availability: `https://schema.org/${stock > 0 ? "InStock" : "OutOfStock"}`, itemCondition: "https://schema.org/NewCondition", seller: { "@id": `${SITE_URL}/#organization`, "@type": "Organization", name: "ТИХО" } },
