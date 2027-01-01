@@ -139,7 +139,7 @@ test('production HTTP: admin authentication, candle references, aroma chapters, 
   assert.equal(placed.status,201);
   assert.equal(placed.headers.get('cache-control'),'no-store');
   const placedReceipt=await placed.json();
-  for(const value of [placedReceipt.orderNumber,'Тестовый адрес','+79990000000',edited.name,colors[0].name,'1 800'])assert.ok(placedReceipt.message.includes(value),value);
+  for(const value of [placedReceipt.orderNumber,edited.name,colors[0].name,'1 800'])assert.ok(placedReceipt.message.includes(value),value);
   const repeated=await (await call('/api/orders',{method:'POST',...json({...placedRequest,address:'Другой адрес'})})).json();
   assert.equal(repeated.message,placedReceipt.message);
   const orders=await (await admin('/api/orders')).json();
@@ -152,7 +152,7 @@ test('production HTTP: admin authentication, candle references, aroma chapters, 
   assert.equal((await handoff({requestKey:placedRequest.requestKey,channel:'__proto__'})).status,400);
   assert.equal((await handoff({requestKey:randomUUID(),channel:'telegram'})).status,204);
   assert.deepEqual((await (await admin('/api/orders')).json()).find(item=>item.id===order.id).messengerChannels,[]);
-  assert.equal(order.email,'');assert.doesNotMatch(placedReceipt.message,/Email/);
+  assert.equal(order.email,'');assert.doesNotMatch(placedReceipt.message,/Email|Тестовый адрес|79990000000/);
   assert.equal((await handoff({requestKey:placedRequest.requestKey,channel:'instagram'})).status,400);
   const handoffs=await Promise.all(['whatsapp','telegram','telegram'].map(channel=>handoff({requestKey:placedRequest.requestKey,channel})));
   assert.ok(handoffs.every(response=>response.status===204));

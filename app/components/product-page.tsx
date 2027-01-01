@@ -19,7 +19,7 @@ export function ProductPage({ product, data }: { product: Product; data: Storefr
       </article>
       <nav className="product-page-navigation" aria-label="Другие свечи">{previous ? <a href={productPath(previous)}>Предыдущая свеча</a> : <span />}{next && <a href={productPath(next)}>Следующая свеча</a>}</nav>
     </main>
-    <footer className="product-page-footer"><a href="/privacy">Политика обработки данных</a><a href="/consent">Согласие для заказа</a></footer>
+    <footer className="product-page-footer"><a href="/sale">Продавец и условия покупки</a><a href="/privacy">Политика обработки данных</a><a href="/consent">Согласие для заказа</a></footer>
     <CartOverlay />
   </div></ShoppingProvider>;
 }

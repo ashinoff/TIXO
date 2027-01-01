@@ -1175,24 +1175,24 @@ test('admin moves catalog positions, preserves drafts after conflict and reloads
 });
 
 
-test('messenger drafts contain stored prices, full contact details and safely targeted links',()=>{
+test('messenger links are free of order data and manual summaries omit personal details',()=>{
   const {orderMessage,messengerLink,normalizeMessengerContact,readMessengerContacts}=require('./lib/order-messaging.js');
   const message=orderMessage({orderNumber:'T-MESSAGE',customerName:'Анна',phone:'+79990000000',email:'anna@example.com',address:'Сочи, Тихая 7 & 8',delivery:'courier',comment:'После 18:00\nПозвонить заранее',total:5980,items:[{productId:1,name:'ЗМЕЯ',colorName:'Изумруд',accentColorName:'Серебро',scentName:'MOJITO',quantity:2,price:2990},{productId:0,name:'Авторская свеча',scentName:'Хлопок',quantity:1,price:0,quotePending:true}]});
-  for(const value of ['T-MESSAGE','Изумруд','Серебро','MOJITO','2 шт.','5 980','Анна','+79990000000','Сочи, Тихая 7 & 8','Курьером','После 18:00\nПозвонить заранее','по согласованию'])assert.ok(message.includes(value),value);
+  for(const value of ['T-MESSAGE','Изумруд','Серебро','MOJITO','2 шт.','5 980','по согласованию'])assert.ok(message.includes(value),value);
   const wa=messengerLink('whatsapp','+7 (999) 123-45-67',message);
-  assert.equal(new URL(wa.href).pathname,'/79991234567');assert.equal(new URL(wa.href).searchParams.get('text'),message);assert.equal(wa.prefilled,true);
+  assert.equal(new URL(wa.href).pathname,'/79991234567');assert.equal(new URL(wa.href).search,'');assert.equal(wa.prefilled,false);
   const tg=messengerLink('telegram','https://t.me/tixo_example',message);
-  assert.equal(new URL(tg.href).pathname,'/tixo_example');assert.equal(new URL(tg.href).searchParams.get('text'),message);
+  assert.equal(new URL(tg.href).pathname,'/tixo_example');assert.equal(new URL(tg.href).search,'');
   for(const contact of ['+79899998988','79899998988','+7 (989) 999-89-88','https://t.me/+79899998988','t.me/+79899998988/']) {
     assert.equal(normalizeMessengerContact('telegram',contact),'+79899998988');
     const phoneLink=messengerLink('telegram',contact,message);
     assert.equal(new URL(phoneLink.href).pathname,'/+79899998988');
-    assert.equal(new URL(phoneLink.href).searchParams.get('text'),message);
+    assert.equal(new URL(phoneLink.href).search,'');
   }
   assert.deepEqual(readMessengerContacts({'atelier.contact.telegram':{value:'+79899998988'}}),{whatsapp:'',telegram:'+79899998988'});
   assert.deepEqual(messengerLink('telegram','+79899998988','Я'.repeat(5000)),{href:'https://t.me/+79899998988',prefilled:false});
   assert.throws(()=>messengerLink('instagram','@tixo.example',message));
-  assert.doesNotMatch(message,/Email|anna@example.com/);
+  assert.doesNotMatch(message,/Email|anna@example.com|Анна|79990000000|Тихая|Позвонить заранее/);
   assert.deepEqual(readMessengerContacts({'atelier.contact.instagram':{value:'tixo.example'}}),{whatsapp:'',telegram:''});
   assert.equal(normalizeMessengerContact('whatsapp','https://wa.me/79991234567'),'79991234567');
   assert.equal(normalizeMessengerContact('telegram',''),'');
@@ -1218,7 +1218,7 @@ test('checkout offers merchant messengers only after confirmation; copying and r
     assert.equal(posts,1);assert.equal(Object.hasOwn(submitted,'email'),false);assert.equal(document.querySelectorAll('.messenger-link').length,2);
     assert.doesNotMatch(document.querySelector('.order-messengers').textContent,/Instagram/);
     assert.ok([...document.querySelectorAll('.messenger-link')].every(a=>a.target==='_blank'&&a.rel.includes('noreferrer')));
-    assert.equal(new URL(document.querySelector('.messenger-link').href).searchParams.get('text'),message);
+    assert.equal(new URL(document.querySelector('.messenger-link').href).search,'');
     await click(document.querySelector('.copy-order'));assert.equal(clipboard,message);assert.equal(posts,1);
     await click(document.querySelector('.order-text-toggle'));assert.equal(document.querySelector('.order-message-text').value,message);
     await act(async()=>root.unmount());root=createRoot(document.getElementById('root'));
@@ -1519,6 +1519,7 @@ test('checkout requires a separate unchecked consent and sends its exact version
   try {
     await act(async()=>root.render(React.createElement(Home)));
     assert.ok(document.querySelector('.footer-legal a[href="/privacy"]'));
+    assert.ok(document.querySelector('.footer-legal a[href="/sale"]'));
     assert.ok(document.querySelector('.footer-legal a[href="/consent"]'));
     await click(document.querySelector('.quick-add'));await click(document.querySelector('.cart-trigger'));
     const form=document.querySelector('#checkout-form');
@@ -1553,7 +1554,8 @@ test('updated consent is confirmed explicitly and retries keep the original requ
     await confirmConsent();await act(async()=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
     assert.equal(sent.length,1);assert.equal(document.querySelector('.pending-order input[type=checkbox]').checked,false);
     assert.equal(button('Повторить отправку').disabled,true);
-    assert.equal(JSON.parse(window.localStorage.getItem('tixo.atelier.request.v1')).requestKey,sent[0].requestKey);
+    assert.equal(window.localStorage.getItem('tixo.atelier.request.v1'),null);
+    assert.equal(JSON.parse(window.sessionStorage.getItem('tixo.atelier.request.v1')).requestKey,sent[0].requestKey);
     await confirmConsent();await click(button('Повторить отправку'));
     assert.equal(sent.length,2);assert.equal(sent[1].requestKey,sent[0].requestKey);assert.equal(sent[1].privacyConsent.version,nextVersion);
     assert.deepEqual(sent[1].items,sent[0].items);assert.match(document.querySelector('.order-success').textContent,/T-RECONFIRMED/);
