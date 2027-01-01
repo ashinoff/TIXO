@@ -42,17 +42,17 @@ export function OrderMessengers({ message, requestKey }: { message: string; requ
     }
   };
   const channels = (Object.keys(messengerKeys) as Messenger[]).flatMap(kind => {
-    const link = messengerLink(kind, contacts[kind], message);
+    const link = messengerLink(kind, contacts[kind]);
     return link ? [{ kind, ...link }] : [];
   });
   return <section ref={panel} className="order-messengers" aria-label="Заказ в мессенджере">
     <h4>{channels.length ? "Продолжим в мессенджере?" : "Ваш заказ под рукой"}</h4>
-    {!!channels.length && <p>Выберите удобный чат с мастерской. В мессенджере нажмите «Отправить» — автоматически сообщение не отправляется.</p>}
+    {!!channels.length && <p>Переходить в чат необязательно. Если хотите уточнить заказ, укажите его номер. Сайт не подставляет данные заказа в ссылку.</p>}
     {loading && <p role="status">Загружаем способы связи…</p>}
     {error && <p>Не удалось загрузить способы связи. Заказ сохранён.<button type="button" className="text-link" onClick={() => { setLoading(true); setError(false); void load(); }}>Попробовать снова</button></p>}
     <div className="messenger-options">{channels.map(channel => <div className="messenger-option" key={channel.kind}>
       <a className="messenger-link" href={channel.href} onClick={() => recordMessengerHandoff(requestKey, channel.kind)} onAuxClick={event => { if (event.button === 1) recordMessengerHandoff(requestKey, channel.kind); }} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">{messengerNames[channel.kind]} <ArrowIcon /></a>
-      <small>{channel.prefilled ? "Чат откроется с готовым текстом заказа." : "Заказ длинный: скопируйте его ниже и вставьте в открывшийся чат."}</small>
+      <small>Открыть чат без текста заказа</small>
     </div>)}</div>
     <button type="button" className="copy-order" onClick={() => void copy()}>{copied ? "Скопировать ещё раз" : "Скопировать текст заказа"}</button>
     {copyStatus && <p className="copy-order-status" role="status">{copyStatus}</p>}

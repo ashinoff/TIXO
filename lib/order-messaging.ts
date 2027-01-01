@@ -64,17 +64,12 @@ export function orderMessage(order: OrderMessageSource): string {
     lines.join("\n\n"),
     quotePending ? `Свечи из коллекции: ${money(order.total)}.\nСтоимость индивидуальных свечей — по согласованию.` : `Итого за свечи: ${money(order.total)}.`,
     "Доставка оплачивается отдельно. Оплата и детали заказа — по согласованию.",
-    [`Имя: ${order.customerName}`, `Телефон: ${order.phone}`, `Доставка: ${order.delivery === "pickup" ? "В пункт выдачи" : order.delivery === "courier" ? "Курьером" : order.delivery}`, `Адрес: ${order.address}`].join("\n"),
-    order.comment ? `Комментарий: ${order.comment}` : "",
   ].filter(Boolean).join("\n\n");
 }
 
-export function messengerLink(kind: Messenger, contact: string, message: string) {
+export function messengerLink(kind: Messenger, contact: string) {
   const normalized = normalizeMessengerContact(kind, contact);
   if (!normalized) return null;
   const base = kind === "whatsapp" ? `https://wa.me/${normalized}` : `https://t.me/${normalized}`;
-  const draft = `${base}?text=${encodeURIComponent(message)}`;
-  // Long orders remain intact in the copyable text rather than being silently truncated.
-  const prefilled = [...message].length <= 4096 && draft.length <= 8000;
-  return { href: prefilled ? draft : base, prefilled };
+  return { href: base, prefilled: false };
 }

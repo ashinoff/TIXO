@@ -21,13 +21,13 @@ export function LegalSettings({ content, onSaved }: { content: Record<string, { 
   const field = (key: keyof Settings, label: string, type = "text") => <label key={key}>{label}<input type={type} value={draft[key]} maxLength={600} onChange={event => { setDraft(value => ({ ...value, [key]: event.target.value })); setSaved(false); }} /></label>;
   return <form className="legal-settings content-card" onSubmit={save}>
     <span className="admin-kicker">Документы сайта</span><h3>Владелец и обращения о данных</h3>
-    <p>Эти сведения публикуются в политике и согласии. Владельцем может быть физическое лицо. Указывайте только реальные сведения; паспортные данные не нужны.</p>
-    {(!draft.ownerName || !draft.ownerAddress) && <p className="legal-settings-notice">ФИО и адрес оператора пока не заполнены. На сайте используется общее обозначение владельца мастерской. Это временная редакция: публикация документов не заменяет идентификацию оператора, уведомление Роскомнадзора и проверку размещения данных.</p>}
-    <fieldset disabled={saving}>{field("ownerName", "ФИО или наименование владельца")}{field("ownerAddress", "Адрес для обращений")}{field("contactEmail", "Почта для обращений", "email")}{field("contactPhone", "Телефон для обращений", "tel")}
+    <p>Поля публикуются на сайте. Укажите ФИО, место нахождения и адрес владельца, действующую почту. Дополнительные реквизиты попадут в политику и согласие. Не вводите паспортные данные и номер карты.</p>
+    {(!draft.ownerName.trim() || !draft.ownerAddress.trim() || !draft.contactEmail.trim()) && <p className="legal-settings-notice">Заполните сведения о владельце. Не хватает следующих данных — {[!draft.ownerName.trim() && "ФИО", !draft.ownerAddress.trim() && "место нахождения и адрес", !draft.contactEmail.trim() && "электронная почта"].filter(Boolean).join(", ")}. Проверьте опубликованные документы после сохранения.</p>}
+    <fieldset disabled={saving}>{field("ownerName", "ФИО или наименование владельца")}{field("ownerAddress", "Место нахождения и адрес владельца")}{field("contactEmail", "Почта для обращений", "email")}{field("contactPhone", "Телефон для обращений", "tel")}
       <label>Дополнительные реквизиты<textarea maxLength={2000} rows={3} value={draft.registrationDetails} onChange={event => { setDraft(value => ({ ...value, registrationDetails: event.target.value })); setSaved(false); }} /></label>
       <button type="submit">{saving ? "Сохраняем…" : "Сохранить сведения"}</button>
     </fieldset>
     {error && <p className="editor-error" role="alert">{error}</p>}{saved && <p role="status">Сведения сохранены. Новая версия согласия применяется к следующим заказам.</p>}
-    <nav aria-label="Открыть документы"><a href="/privacy" target="_blank" rel="noopener noreferrer">Политика обработки данных ↗</a><a href="/consent" target="_blank" rel="noopener noreferrer">Согласие на обработку данных ↗</a></nav>
+    <nav aria-label="Открыть документы"><a href="/sale" target="_blank" rel="noopener noreferrer">Условия покупки ↗</a><a href="/privacy" target="_blank" rel="noopener noreferrer">Политика обработки данных ↗</a><a href="/consent" target="_blank" rel="noopener noreferrer">Согласие на обработку данных ↗</a></nav>
   </form>;
 }
